@@ -1,0 +1,2673 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>切水果大作戰：怎樣解題版</title>
+  <style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+  color: #1f2937;
+  touch-action: none;
+}
+
+#game-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transition: background 1.5s ease;
+}
+
+/* 大自然基礎底色（搭配 game.js 動態天氣與地形繪製，柔和不刺眼） */
+.bg-theme-0 { background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 65%, #dcfce7 100%); }
+.bg-theme-1 { background: linear-gradient(180deg, #cbd5e1 0%, #e2e8f0 65%, #dcfce7 100%); }
+.bg-theme-2 { background: linear-gradient(180deg, #dbeafe 0%, #eff6ff 65%, #f1f5f9 100%); }
+.bg-theme-3 { background: linear-gradient(180deg, #fef3c7 0%, #fde68a 65%, #fed7aa 100%); }
+.bg-theme-4 { background: linear-gradient(180deg, #94a3b8 0%, #cbd5e1 65%, #bbf7d0 100%); }
+.bg-theme-5 { background: linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 65%, #bae6fd 100%); }
+
+.nature-badge {
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #1e293b;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* 頂部 HUD 與數學題目區 */
+#hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  min-height: 98px;
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.72) 0%, rgba(15, 23, 42, 0) 100%);
+  z-index: 10;
+  pointer-events: none;
+}
+
+.hud-left,
+.hud-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.stat-box {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 12px;
+  padding: 6px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 76px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.stat-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.stat-value {
+  font-size: 22px;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.1;
+}
+
+.question-banner {
+  flex: 1;
+  max-width: 620px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 2px solid #f59e0b;
+  border-radius: 16px;
+  padding: 8px 16px 10px;
+  text-align: center;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.question-banner.feedback-ok {
+  border-color: #16a34a;
+  background: rgba(240, 253, 244, 0.96);
+}
+
+.question-banner.feedback-wrong {
+  border-color: #dc2626;
+  background: rgba(254, 242, 242, 0.96);
+}
+
+.banner-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.unit-badge {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffffff;
+  background: #0284c7;
+  padding: 3px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.timer-badge {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 900;
+  color: #b45309;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  padding: 2px 9px;
+  border-radius: 999px;
+  min-width: 44px;
+  white-space: nowrap;
+}
+
+.timer-badge.urgent {
+  color: #dc2626;
+  background: #fee2e2;
+  border-color: #fca5a5;
+}
+
+.banner-title {
+  flex: 1;
+  font-size: 18px;
+  font-weight: 900;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+.banner-sub {
+  font-size: 13px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.banner-sub.hint-warn {
+  color: #b91c1c;
+}
+
+.banner-sub.hint-ok {
+  color: #15803d;
+}
+
+.timer-bar-track {
+  width: 100%;
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.timer-bar-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #16a34a 0%, #f59e0b 65%, #ef4444 100%);
+  border-radius: 999px;
+  transition: width 0.08s linear;
+}
+
+.lives {
+  font-size: 22px;
+  letter-spacing: 2px;
+  background: rgba(255, 255, 255, 0.85);
+  padding: 6px 10px;
+  border-radius: 12px;
+}
+
+.icon-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(15, 23, 42, 0.15);
+  background: rgba(255, 255, 255, 0.9);
+  color: #0f172a;
+  font-size: 20px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.icon-btn:hover {
+  background: #ffffff;
+  transform: scale(1.06);
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+
+/* 彈窗 */
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  padding: 20px;
+}
+
+.overlay.hidden {
+  display: none;
+}
+
+.modal {
+  background: #ffffff;
+  border: 2px solid #e2e8f0;
+  border-radius: 22px;
+  padding: 24px 24px;
+  max-width: 520px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+}
+
+.unit-selector-box {
+  text-align: left;
+  margin-bottom: 16px;
+}
+
+.unit-selector-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
+  margin-bottom: 8px;
+}
+
+.unit-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.unit-chip {
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.unit-chip:hover {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+
+.unit-chip.active {
+  background: #f59e0b;
+  border-color: #d97706;
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(245, 158, 11, 0.35);
+}
+
+.rank-modal {
+  max-width: 540px;
+}
+
+.modal h1,
+.modal h2 {
+  font-size: 28px;
+  color: #0f172a;
+  margin-bottom: 10px;
+}
+
+.modal p {
+  font-size: 15px;
+  line-height: 1.6;
+  color: #475569;
+  margin-bottom: 18px;
+}
+
+.name-input-box {
+  text-align: left;
+  margin-bottom: 18px;
+}
+
+.name-input-box label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
+  margin-bottom: 6px;
+}
+
+.name-input-box input {
+  width: 100%;
+  padding: 10px 14px;
+  font-size: 16px;
+  border: 2px solid #cbd5e1;
+  border-radius: 12px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.name-input-box input:focus {
+  border-color: #f59e0b;
+}
+
+.name-error {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #dc2626;
+}
+
+.final-score {
+  background: #fef3c7;
+  border: 1px solid #fde68a;
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 18px;
+  font-size: 20px;
+  font-weight: 800;
+  color: #b45309;
+}
+
+.final-score .best-hint {
+  font-size: 14px;
+  color: #78350f;
+  margin-top: 4px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.primary-btn {
+  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 999px;
+  padding: 12px 30px;
+  font-size: 17px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(234, 88, 12, 0.3);
+  transition: transform 0.15s ease;
+}
+
+.primary-btn:hover {
+  transform: translateY(-2px);
+}
+
+.secondary-btn {
+  background: #f1f5f9;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  padding: 12px 22px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.secondary-btn:hover {
+  background: #e2e8f0;
+}
+
+/* 排行榜表格 */
+.rank-note {
+  font-size: 13px !important;
+  color: #64748b !important;
+  margin-bottom: 12px !important;
+}
+
+.rank-table-wrap {
+  max-height: 280px;
+  overflow-y: auto;
+  margin-bottom: 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+#rank-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+#rank-table th,
+#rank-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid #f1f5f9;
+  text-align: center;
+}
+
+#rank-table th {
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 800;
+  position: sticky;
+  top: 0;
+}
+
+@media (max-width: 760px) {
+  #hud {
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .hud-left,
+  .hud-right {
+    gap: 6px;
+  }
+  .question-banner {
+    order: 3;
+    width: 100%;
+    max-width: none;
+    padding: 6px 10px 8px;
+  }
+  .banner-title {
+    font-size: 14px;
+  }
+  .banner-sub {
+    font-size: 11px;
+  }
+  .stat-box {
+    min-width: 56px;
+    padding: 4px 8px;
+  }
+  .stat-value {
+    font-size: 16px;
+  }
+  .lives {
+    font-size: 15px;
+    padding: 4px 6px;
+  }
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+    font-size: 16px;
+  }
+}
+
+</style>
+</head>
+<body>
+  <div id="game-container" class="bg-theme-0">
+    <!-- 頂部資訊與數學題目區 -->
+    <header id="hud">
+      <div class="hud-left">
+        <div class="stat-box">
+          <span class="stat-label">分數</span>
+          <span id="score" class="stat-value">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">答對題數</span>
+          <span id="correct-count" class="stat-value">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">最高分</span>
+          <span id="best-score" class="stat-value">0</span>
+        </div>
+      </div>
+
+      <!-- 數學題目任務區 -->
+      <div id="question-banner" class="question-banner">
+        <div class="banner-top-row">
+          <span id="unit-badge" class="unit-badge">怎樣解題</span>
+          <div class="banner-title" id="target-title">🎯 準備開始</div>
+          <span id="timer-badge" class="timer-badge">60s</span>
+        </div>
+        <div class="banner-sub" id="target-sub">算出答案後，滑動切開對應數字的水果！</div>
+        <div class="timer-bar-track">
+          <div id="timer-bar-fill" class="timer-bar-fill"></div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div id="lives" class="lives" aria-label="剩餘生命">❤️❤️❤️</div>
+        <button id="bgm-btn" class="icon-btn" title="切換背景音樂" aria-label="切換背景音樂">🎵</button>
+        <button id="sound-btn" class="icon-btn" title="切換音效" aria-label="切換音效">🔊</button>
+        <button id="rank-btn" class="icon-btn" title="查看排行榜" aria-label="查看排行榜">🏆</button>
+      </div>
+    </header>
+
+    <!-- 遊戲主畫布 -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- 自然環境認識小卡 -->
+    <div id="nature-badge" class="nature-badge">🏔️ 高山 × 多雲：水氣遇冷形成雲海，環繞山峰</div>
+
+    <!-- 開始 / 結束 覆蓋層 -->
+    <div id="overlay" class="overlay">
+      <div class="modal">
+        <h1 id="modal-title">切水果大作戰：怎樣解題</h1>
+        <p id="modal-desc">
+          每題 <strong>60 秒</strong>，畫面上不會同時出現重複數字。<br />
+          切中<strong>正確答案</strong>立刻換下一題；切錯會<strong>扣 1 顆愛心</strong>並留在同一題提示！
+        </p>
+
+        <!-- 單元選擇區 -->
+        <div class="unit-selector-box">
+          <div class="unit-selector-label">選擇挑戰單元：</div>
+          <div id="unit-selector" class="unit-selector">
+            <button type="button" class="unit-chip active" data-unit="all">綜合挑戰</button>
+            <button type="button" class="unit-chip" data-unit="5-1">5-1 搭配</button>
+            <button type="button" class="unit-chip" data-unit="5-2">5-2 年齡</button>
+            <button type="button" class="unit-chip" data-unit="5-3">5-3 雞兔</button>
+            <button type="button" class="unit-chip" data-unit="5-4">5-4 平均</button>
+            <button type="button" class="unit-chip" data-unit="5-5">5-5 追趕</button>
+            <button type="button" class="unit-chip" data-unit="5-6">5-6 流水</button>
+          </div>
+        </div>
+
+        <!-- 玩家名稱輸入區 -->
+        <div id="name-input-box" class="name-input-box">
+          <label for="player-name">請輸入玩家名稱（將紀錄於排行榜）：</label>
+          <input
+            type="text"
+            id="player-name"
+            maxlength="16"
+            placeholder="例如：王小明 或 Alice"
+            autocomplete="off"
+          />
+          <div id="name-error" class="name-error hidden"></div>
+        </div>
+
+        <div id="final-score-box" class="final-score hidden">
+          <div>本次得分：<span id="final-score">0</span>（答對 <span id="final-correct">0</span> 題）</div>
+          <div class="best-hint">最高紀錄：<span id="final-best">0</span></div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="start-btn" class="primary-btn">開始挑戰</button>
+          <button id="open-rank-btn" class="secondary-btn">🏆 排行榜</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 排行榜覆蓋層 -->
+    <div id="rank-overlay" class="overlay hidden">
+      <div class="modal rank-modal">
+        <h2>🏆 成績排行榜</h2>
+        <p class="rank-note">為保護個資，名稱僅顯示頭尾，中間以 * 隱藏</p>
+        <div class="rank-table-wrap">
+          <table id="rank-table">
+            <thead>
+              <tr>
+                <th>名次</th>
+                <th>玩家名稱</th>
+                <th>分數</th>
+                <th>時間</th>
+              </tr>
+            </thead>
+            <tbody id="rank-tbody"></tbody>
+          </table>
+        </div>
+        <div class="modal-actions">
+          <button id="export-csv-btn" class="secondary-btn">📥 匯出排行榜 (遮罩CSV)</button>
+          <button id="export-log-btn" class="secondary-btn">📋 匯出操作紀錄 (全名CSV)</button>
+          <button id="close-rank-btn" class="primary-btn">關閉</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+/**
+ * 數學出題與檢查模組（對應「6 怎樣解題」單元 5：p.62–75）
+ * - 支援 6 個單一單元與「綜合」模式
+ * - 每題皆經過合法性檢查（正整數、整除、條件成立）
+ * - 每題產生 1 個正解 + 5～6 個不重複且合法的誘答（優先放入常見迷思錯誤）
+ * - 提供精簡短題幹與一行式解題關鍵算式
+ */
+(function (global) {
+  const UNIT_META = {
+    all: { id: "all", label: "綜合挑戰", shortLabel: "綜合", defaultTime: 60 },
+    "5-1": { id: "5-1", label: "5-1 搭配問題", shortLabel: "5-1 搭配", defaultTime: 60 },
+    "5-2": { id: "5-2", label: "5-2 年齡問題", shortLabel: "5-2 年齡", defaultTime: 60 },
+    "5-3": { id: "5-3", label: "5-3 雞兔問題", shortLabel: "5-3 雞兔", defaultTime: 60 },
+    "5-4": { id: "5-4", label: "5-4 平均問題", shortLabel: "5-4 平均", defaultTime: 60 },
+    "5-5": { id: "5-5", label: "5-5 追趕問題", shortLabel: "5-5 追趕", defaultTime: 60 },
+    "5-6": { id: "5-6", label: "5-6 流水問題", shortLabel: "5-6 流水", defaultTime: 60 },
+  };
+
+  const UNIT_KEYS = ["5-1", "5-2", "5-3", "5-4", "5-5", "5-6"];
+
+  function randInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  /**
+   * 建構並驗證誘答池：保證 5～6 個、非負整數、彼此不重複且不等於正解
+   */
+  function buildDistractors(answer, candidateList = [], targetCount = 6, minVal = 1) {
+    const used = new Set([answer]);
+    const result = [];
+
+    const tryAdd = (raw) => {
+      const val = Math.round(raw);
+      if (!Number.isFinite(val)) return false;
+      if (val < minVal) return false;
+      if (used.has(val)) return false;
+      used.add(val);
+      result.push(val);
+      return true;
+    };
+
+    // 1. 優先加入題型常見迷思錯誤
+    for (const c of candidateList) {
+      if (result.length >= targetCount) break;
+      tryAdd(c);
+    }
+
+    // 2. 補齊至目標數量（以正解附近的合理整數遞增/遞減填補）
+    const stepBase = answer >= 100 ? 10 : answer >= 40 ? 2 : 1;
+    const offsets = [
+      1, -1, 2, -2, 3, -3, 4, -4, 5, -5,
+      stepBase, -stepBase, stepBase * 2, -stepBase * 2,
+      stepBase * 3, 6, 7, 8, 10, -10,
+    ];
+    for (const off of offsets) {
+      if (result.length >= targetCount) break;
+      tryAdd(answer + off);
+    }
+
+    let extra = 1;
+    while (result.length < targetCount && extra < 50) {
+      tryAdd(answer + extra);
+      if (result.length < targetCount) tryAdd(answer - extra);
+      extra++;
+    }
+
+    return result.slice(0, targetCount);
+  }
+
+  /**
+   * 5-1 搭配問題
+   */
+  function gen5_1() {
+    const mode = pick(["menu2", "menu3", "twoDigit", "twoDigitParity", "cardOrder"]);
+
+    if (mode === "menu2") {
+      const a = randInt(3, 6);
+      const b = randInt(2, 5);
+      const itemA = pick(["主餐", "上衣", "飲料", "帽T"]);
+      const itemB = itemA === "上衣" ? "裙子" : itemA === "主餐" ? pick(["附餐", "甜品"]) : pick(["點心", "配菜"]);
+      const ans = a * b;
+      return {
+        unit: "5-1",
+        prompt: `${itemA} ${a} 種、${itemB} ${b} 種，各選 1 種有幾種搭配？`,
+        answer: ans,
+        unitLabel: "種",
+        timeLimit: 60,
+        hint: `${a} × ${b} = ${ans}（種）`,
+        candidates: [a + b, ans + a, ans - b, ans + 2, ans - 2, ans + 1],
+      };
+    }
+
+    if (mode === "menu3") {
+      const a = randInt(2, 4);
+      const b = randInt(2, 3);
+      const c = randInt(2, 3);
+      const ans = a * b * c;
+      return {
+        unit: "5-1",
+        prompt: `主餐 ${a}、附餐 ${b}、甜品 ${c} 種，各選 1 種共幾種搭配？`,
+        answer: ans,
+        unitLabel: "種",
+        timeLimit: 60,
+        hint: `${a} × ${b} × ${c} = ${ans}（種）`,
+        candidates: [a + b + c, a * b + c, a * c + b, ans + a, ans - b, ans + 4],
+      };
+    }
+
+    if (mode === "twoDigit") {
+      // 含 0 或不含 0 的 3～4 個不重複數字排二位數
+      const includeZero = Math.random() < 0.65;
+      const pool = includeZero ? [0] : [];
+      while (pool.length < (Math.random() < 0.5 ? 3 : 4)) {
+        const d = randInt(1, 9);
+        if (!pool.includes(d)) pool.push(d);
+      }
+      pool.sort((x, y) => x - y);
+      const n = pool.length;
+      const tensChoices = includeZero ? n - 1 : n;
+      const ans = tensChoices * (n - 1);
+      const hint = includeZero
+        ? `十位不能是 0：${n - 1} × ${n - 1} = ${ans}（種）`
+        : `${n} × ${n - 1} = ${ans}（種）`;
+      return {
+        unit: "5-1",
+        prompt: `用 ${pool.join("、")} 排不重複二位數，有幾種組合？`,
+        answer: ans,
+        unitLabel: "種",
+        timeLimit: 60,
+        hint,
+        candidates: [n * (n - 1), n * n, tensChoices * n, ans + 1, ans - 1, ans + 2],
+      };
+    }
+
+    if (mode === "twoDigitParity") {
+      // 3 個數字含 0 排二位數且為偶數或奇數
+      const isEven = Math.random() < 0.5;
+      const digits = isEven ? pick([[0, 2, 5], [0, 4, 3], [0, 2, 7], [0, 6, 9], [0, 8, 5]]) : pick([[0, 1, 2], [0, 1, 3], [0, 3, 4], [0, 5, 6], [0, 1, 2, 3]]);
+      let ans = 0;
+      for (const tens of digits) {
+        if (tens === 0) continue;
+        for (const ones of digits) {
+          if (ones === tens) continue;
+          if (isEven ? ones % 2 === 0 : ones % 2 === 1) ans++;
+        }
+      }
+      return {
+        unit: "5-1",
+        prompt: `用 ${digits.join("、")} 排不重複二位「${isEven ? "偶數" : "奇數"}」，有幾種？`,
+        answer: ans,
+        unitLabel: "種",
+        timeLimit: 60,
+        hint: `十位≠0 且個位是${isEven ? "偶數" : "奇數"}，共 ${ans} 種`,
+        candidates: [ans + 1, ans + 2, ans - 1, (digits.length - 1) * (digits.length - 1), digits.length * (digits.length - 1), ans + 3],
+      };
+    }
+
+    // cardOrder: 依序翻兩張牌，第二次比第一次大
+    const count = pick([3, 4, 5]);
+    const ans = (count * (count - 1)) / 2;
+    const nums = [];
+    let start = randInt(1, 3);
+    for (let i = 0; i < count; i++) {
+      nums.push(start);
+      start += randInt(1, 3);
+    }
+    return {
+      unit: "5-1",
+      prompt: `翻兩張牌（${nums.join("、")}），第二次比第一次大有幾種？`,
+      answer: ans,
+      unitLabel: "種",
+      timeLimit: 60,
+      hint: `${Array.from({ length: count - 1 }, (_, i) => count - 1 - i).join(" + ")} = ${ans}（種）`,
+      candidates: [count * (count - 1), ans + 1, ans + 2, ans - 1, count * count, ans + 3],
+    };
+  }
+
+  /**
+   * 5-2 年齡問題（核心：年齡差不變）
+   */
+  function gen5_2() {
+    const mode = pick(["futureYears", "pastYears", "childAgeWhenRatio"]);
+    const ratio = pick([3, 4, 5, 6]);
+    // 先決定倍數成立時小孩的年齡，確保 diff = (ratio - 1) * childAtRatio 必整除
+    const childAtRatio = randInt(4, 15);
+    const diff = (ratio - 1) * childAtRatio;
+    // 確保合理親子／祖孫年齡差
+    if (diff < 18 || diff > 62) {
+      return gen5_2();
+    }
+
+    if (mode === "futureYears") {
+      const offset = randInt(2, 9);
+      const childNow = childAtRatio - offset;
+      if (childNow < 2) return gen5_2();
+      const parentNow = childNow + diff;
+      const elder = diff >= 45 ? "奶奶" : pick(["爸爸", "媽媽"]);
+      return {
+        unit: "5-2",
+        prompt: `${elder} ${parentNow} 歲、小孩 ${childNow} 歲，再過幾年${elder}是小孩的 ${ratio} 倍？`,
+        answer: offset,
+        unitLabel: "年",
+        timeLimit: 60,
+        hint: `(${parentNow}−${childNow})÷(${ratio}−1)=${childAtRatio}，${childAtRatio}−${childNow}=${offset}（年）`,
+        candidates: [childAtRatio, offset + 1, offset - 1, offset + 2, offset + ratio, diff / ratio],
+      };
+    }
+
+    if (mode === "pastYears") {
+      const offset = randInt(2, 10);
+      const childNow = childAtRatio + offset;
+      const parentNow = childNow + diff;
+      const elder = diff >= 45 ? "爺爺" : pick(["爸爸", "媽媽"]);
+      return {
+        unit: "5-2",
+        prompt: `${elder} ${parentNow} 歲、小孩 ${childNow} 歲，幾年前${elder}是小孩的 ${ratio} 倍？`,
+        answer: offset,
+        unitLabel: "年",
+        timeLimit: 60,
+        hint: `(${parentNow}−${childNow})÷(${ratio}−1)=${childAtRatio}，${childNow}−${childAtRatio}=${offset}（年）`,
+        candidates: [childAtRatio, offset + 1, offset - 1, offset + 2, childNow, offset + ratio],
+      };
+    }
+
+    // childAgeWhenRatio
+    const childNow = Math.max(3, childAtRatio - randInt(-6, 6));
+    const parentNow = childNow + diff;
+    const elder = diff >= 45 ? "奶奶" : pick(["爸爸", "媽媽"]);
+    return {
+      unit: "5-2",
+      prompt: `${elder} ${parentNow} 歲、小孩 ${childNow} 歲，當${elder}是小孩 ${ratio} 倍時，小孩幾歲？`,
+      answer: childAtRatio,
+      unitLabel: "歲",
+      timeLimit: 60,
+      hint: `差 ${diff} ÷ (${ratio} − 1) = ${childAtRatio}（歲）`,
+      candidates: [
+        Math.round(diff / ratio),
+        childAtRatio + 1,
+        childAtRatio - 1,
+        childAtRatio + 2,
+        childAtRatio - 2,
+        diff,
+      ],
+    };
+  }
+
+  /**
+   * 5-3 雞兔問題（由正解反推總數與總量，100% 保證整數解）
+   */
+  function gen5_3() {
+    const scenarios = [
+      { type: "legs", a: "雞", b: "兔", va: 2, vb: 4, unitWord: "隻", sumWord: "隻腳" },
+      { type: "legs", a: "鳥", b: "狗", va: 2, vb: 4, unitWord: "隻", sumWord: "隻腳" },
+      { type: "legs", a: "機車", b: "汽車", va: 2, vb: 4, unitWord: "輛", sumWord: "個輪胎" },
+      { type: "price", a: "泡芙", b: "烤布蕾", va: 35, vb: 40, unitWord: "個", sumWord: "元" },
+      { type: "price", a: "可樂餅", b: "鮭魚定食", va: 90, vb: 100, unitWord: "個", sumWord: "元" },
+      { type: "price", a: "7元郵票", b: "12元郵票", va: 7, vb: 12, unitWord: "枚", sumWord: "元" },
+    ];
+    const s = pick(scenarios);
+    const total = s.type === "legs" ? randInt(6, 18) : randInt(8, 15);
+    const countB = randInt(2, total - 2);
+    const countA = total - countB;
+    const totalSum = countA * s.va + countB * s.vb;
+    const askB = Math.random() < 0.5;
+    const ans = askB ? countB : countA;
+    const targetName = askB ? s.b : s.a;
+    const assumeAllA = total * s.va;
+    const diffEach = s.vb - s.va;
+
+    const hint = askB
+      ? `(${totalSum}−${total}×${s.va})÷(${s.vb}−${s.va}) = ${countB}（${s.unitWord}）`
+      : `先算${s.b}=(${totalSum}−${assumeAllA})÷${diffEach}=${countB}，${s.a}=${total}−${countB}=${countA}`;
+
+    const prompt =
+      s.type === "legs"
+        ? `${s.a}和${s.b}共 ${total} ${s.unitWord}、${totalSum} ${s.sumWord}，${targetName}有幾${s.unitWord}？`
+        : `${s.a}(${s.va}元)與${s.b}(${s.vb}元)共 ${total} ${s.unitWord}、${totalSum} 元，${targetName}有幾${s.unitWord}？`;
+
+    return {
+      unit: "5-3",
+      prompt,
+      answer: ans,
+      unitLabel: s.unitWord,
+      timeLimit: 60,
+      hint,
+      candidates: [
+        askB ? countA : countB, // 常見迷思：答成另一種
+        ans + 1,
+        ans - 1,
+        ans + 2,
+        ans - 2,
+        total,
+      ],
+    };
+  }
+
+  /**
+   * 5-4 平均問題
+   */
+  function gen5_4() {
+    const mode = pick(["missingScore", "addPersonWeight", "combinedAvg"]);
+
+    if (mode === "missingScore") {
+      const targetAvg = randInt(82, 93);
+      const total4 = targetAvg * 4;
+      const s1 = randInt(72, 95);
+      const s2 = randInt(72, 95);
+      const s3 = randInt(72, 95);
+      const ans = total4 - (s1 + s2 + s3);
+      if (ans < 60 || ans > 100) return gen5_4();
+      return {
+        unit: "5-4",
+        prompt: `三科 ${s1}、${s2}、${s3} 分，第 4 科考幾分平均才是 ${targetAvg}？`,
+        answer: ans,
+        unitLabel: "分",
+        timeLimit: 60,
+        hint: `${targetAvg}×4 − (${s1}+${s2}+${s3}) = ${ans}（分）`,
+        candidates: [targetAvg, ans + 2, ans - 2, ans + 4, ans - 4, Math.round((s1 + s2 + s3) / 3)],
+      };
+    }
+
+    if (mode === "addPersonWeight") {
+      const n = pick([2, 3]);
+      const avg1 = randInt(32, 48);
+      const delta = randInt(2, 6);
+      const avg2 = avg1 + delta;
+      const ans = avg2 * (n + 1) - avg1 * n;
+      if (ans < 30 || ans > 85) return gen5_4();
+      return {
+        unit: "5-4",
+        prompt: `${n} 人平均 ${avg1} kg，加入 1 人後平均 ${avg2} kg，新的人重幾 kg？`,
+        answer: ans,
+        unitLabel: "kg",
+        timeLimit: 60,
+        hint: `${avg2}×${n + 1} − ${avg1}×${n} = ${ans}（kg）`,
+        candidates: [avg2, avg1 + delta * 2, ans + n, ans - n, ans + 2, ans - 2],
+      };
+    }
+
+    // combinedAvg: 3 科平均 a、2 科平均 b，求 5 科總平均（保證整除 5）
+    const a = randInt(80, 96);
+    const b = a - 5 * randInt(1, 3);
+    const ans = (a * 3 + b * 2) / 5;
+    if (!Number.isInteger(ans)) return gen5_4();
+    return {
+      unit: "5-4",
+      prompt: `3 科平均 ${a} 分、另 2 科平均 ${b} 分，5 科總平均幾分？`,
+      answer: ans,
+      unitLabel: "分",
+      timeLimit: 60,
+      hint: `(${a}×3 + ${b}×2) ÷ 5 = ${ans}（分）`,
+      candidates: [Math.round((a + b) / 2), ans + 1, ans - 1, ans + 2, ans - 2, a - 1],
+    };
+  }
+
+  /**
+   * 5-5 追趕問題
+   */
+  function gen5_5() {
+    const mode = pick(["catchTime", "savingsDiff", "catchSpeed"]);
+
+    if (mode === "catchTime") {
+      const slow = randInt(60, 110);
+      const speedDiff = pick([20, 25, 30, 40, 50]);
+      const fast = slow + speedDiff;
+      const time = randInt(5, 14);
+      const dist = speedDiff * time;
+      return {
+        unit: "5-5",
+        prompt: `相距 ${dist}m，哥 ${fast}/分、弟 ${slow}/分同向跑，幾分後追上？`,
+        answer: time,
+        unitLabel: "分",
+        timeLimit: 60,
+        hint: `${dist} ÷ (${fast} − ${slow}) = ${time}（分）`,
+        candidates: [
+          Math.max(1, Math.round(dist / (fast + slow))), // 常見迷思：速率相加
+          time + 1,
+          time - 1,
+          time + 2,
+          time - 2,
+          Math.round(dist / fast),
+        ],
+      };
+    }
+
+    if (mode === "savingsDiff") {
+      const perDiff = pick([10, 20, 25, 30, 40, 50]);
+      const base = randInt(100, 220);
+      const time = randInt(4, 10);
+      const ans = perDiff * time;
+      return {
+        unit: "5-5",
+        prompt: `甲每週存 ${base + perDiff} 元、乙存 ${base} 元，${time} 週後一樣多，原本差幾元？`,
+        answer: ans,
+        unitLabel: "元",
+        timeLimit: 60,
+        hint: `(${base + perDiff} − ${base}) × ${time} = ${ans}（元）`,
+        candidates: [perDiff, ans + perDiff, ans - perDiff, ans + time * 10, ans - 20, (base + perDiff) * 2],
+      };
+    }
+
+    // catchSpeed
+    const vSlow = pick([10, 12, 14, 15]);
+    const headTime = pick([10, 20, 30, 40]);
+    const catchTime = pick([10, 20, 25]);
+    const headDist = vSlow * headTime;
+    if (headDist % catchTime !== 0) return gen5_5();
+    const extraSpeed = headDist / catchTime;
+    const ans = vSlow + extraSpeed;
+    return {
+      unit: "5-5",
+      prompt: `甲每秒 ${vSlow}m 先跑 ${headTime} 秒，乙要在 ${catchTime} 秒追上，乙秒速幾 m？`,
+      answer: ans,
+      unitLabel: "m/s",
+      timeLimit: 60,
+      hint: `${vSlow}×${headTime}÷${catchTime} + ${vSlow} = ${ans}（m/s）`,
+      candidates: [extraSpeed, ans + 2, ans - 2, ans + 4, ans - 4, vSlow + headTime],
+    };
+  }
+
+  /**
+   * 5-6 流水問題
+   */
+  function gen5_6() {
+    const mode = pick(["speed", "distance", "time"]);
+    const current = randInt(2, 6);
+    const boat = current + randInt(8, 22);
+    const isDown = Math.random() < 0.5;
+    const dirName = isDown ? "順流" : "逆流";
+    const effSpeed = isDown ? boat + current : boat - current;
+
+    if (mode === "speed") {
+      return {
+        unit: "5-6",
+        prompt: `靜水船速 ${boat}、水流 ${current}（km/h），${dirName}船速是幾 km/h？`,
+        answer: effSpeed,
+        unitLabel: "km/h",
+        timeLimit: 60,
+        hint: isDown
+          ? `${boat} + ${current} = ${effSpeed}（km/h）`
+          : `${boat} − ${current} = ${effSpeed}（km/h）`,
+        candidates: [
+          isDown ? boat - current : boat + current, // 常見迷思：順逆加減反了
+          boat,
+          effSpeed + current,
+          Math.max(1, effSpeed - current),
+          effSpeed + 1,
+          Math.max(1, effSpeed - 1),
+        ],
+      };
+    }
+
+    if (mode === "distance") {
+      const hours = randInt(2, 6);
+      const ans = effSpeed * hours;
+      return {
+        unit: "5-6",
+        prompt: `船速 ${boat}、水流 ${current}，${dirName}走 ${hours} 小時，距離幾 km？`,
+        answer: ans,
+        unitLabel: "km",
+        timeLimit: 60,
+        hint: `(${boat} ${isDown ? "+" : "−"} ${current}) × ${hours} = ${ans}（km）`,
+        candidates: [
+          (isDown ? boat - current : boat + current) * hours,
+          boat * hours,
+          effSpeed * (hours + 1),
+          effSpeed * (hours - 1),
+          ans + current,
+          ans - current,
+        ],
+      };
+    }
+
+    // time
+    const hours = randInt(2, 7);
+    const dist = effSpeed * hours;
+    return {
+      unit: "5-6",
+      prompt: `船速 ${boat}、水流 ${current}，距離 ${dist} km，${dirName}需幾小時？`,
+      answer: hours,
+      unitLabel: "時",
+      timeLimit: 60,
+      hint: `${dist} ÷ (${boat} ${isDown ? "+" : "−"} ${current}) = ${hours}（小時）`,
+      candidates: [
+        Math.max(1, Math.round(dist / (isDown ? boat - current : boat + current))),
+        hours + 1,
+        hours - 1,
+        hours + 2,
+        hours + current,
+        Math.max(1, Math.round(dist / boat)),
+      ],
+    };
+  }
+
+  const GENERATORS = {
+    "5-1": gen5_1,
+    "5-2": gen5_2,
+    "5-3": gen5_3,
+    "5-4": gen5_4,
+    "5-5": gen5_5,
+    "5-6": gen5_6,
+  };
+
+  /**
+   * 合法性檢查器：確保題目答案、誘答、選項池都通過驗證
+   */
+  function validateQuestion(q) {
+    if (!q || typeof q.prompt !== "string" || !q.prompt.trim()) return false;
+    if (!Number.isInteger(q.answer) || q.answer <= 0) return false;
+    if (!Array.isArray(q.distractors) || q.distractors.length < 4) return false;
+    const seen = new Set([q.answer]);
+    for (const d of q.distractors) {
+      if (!Number.isInteger(d) || d < 0 || seen.has(d)) return false;
+      seen.add(d);
+    }
+    return true;
+  }
+
+  let seq = 0;
+
+  /**
+   * 產生一題已驗證的數學題
+   * @param {string} unitKey - "all" | "5-1" | "5-2" | "5-3" | "5-4" | "5-5" | "5-6"
+   */
+  function generateQuestion(unitKey = "all") {
+    const validKey = unitKey === "all" || !GENERATORS[unitKey] ? pick(UNIT_KEYS) : unitKey;
+    const gen = GENERATORS[validKey];
+
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const raw = gen();
+      if (!raw || !Number.isInteger(raw.answer) || raw.answer <= 0) continue;
+      const distractors = buildDistractors(raw.answer, raw.candidates || [], 6, 1);
+      const q = {
+        id: `q_${++seq}`,
+        unit: raw.unit,
+        unitTitle: UNIT_META[raw.unit].shortLabel,
+        prompt: raw.prompt,
+        answer: raw.answer,
+        unitLabel: raw.unitLabel || "",
+        timeLimit: raw.timeLimit || UNIT_META[raw.unit].defaultTime || 60,
+        hint: raw.hint,
+        distractors,
+        options: [raw.answer, ...distractors],
+      };
+      if (validateQuestion(q)) {
+        return q;
+      }
+    }
+
+    // 極端保底題（確保永遠不會回傳 null）
+    const fallbackAnswer = 12;
+    const fallbackDistractors = buildDistractors(fallbackAnswer, [10, 11, 13, 14, 15, 8], 6, 1);
+    return {
+      id: `q_${++seq}`,
+      unit: "5-6",
+      unitTitle: "5-6 流水",
+      prompt: "靜水船速 11、水流 1（km/h），順流船速是幾 km/h？",
+      answer: fallbackAnswer,
+      unitLabel: "km/h",
+      timeLimit: 60,
+      hint: "11 + 1 = 12（km/h）",
+      distractors: fallbackDistractors,
+      options: [fallbackAnswer, ...fallbackDistractors],
+    };
+  }
+
+  /**
+   * 檢查玩家切到的數值是否正確
+   */
+  function checkAnswer(question, value) {
+    if (!question) return { correct: false, hint: "" };
+    const correct = Number(value) === Number(question.answer);
+    return {
+      correct,
+      expected: question.answer,
+      hint: question.hint,
+    };
+  }
+
+  global.MathQuizModule = {
+    UNIT_META,
+    UNIT_KEYS,
+    generateQuestion,
+    validateQuestion,
+    checkAnswer,
+  };
+})(window);
+
+</script>
+  <script>
+/**
+ * 切水果大作戰
+ * 功能包含：
+ * - 每 20 秒自動切換高對比柔和背景
+ * - 7 秒一輪「指定水果」任務（7 秒內出現 2 次，切中 2～3 倍分數）
+ * - 水果被劃開的裂縫、兩半飛散與果汁特效（無刺眼閃光）
+ * - 明顯的刀光軌跡與快速揮刀音效、切水果音效、背景音樂
+ * - 玩家名稱不雅字詞過濾、個資遮罩（僅顯示頭尾，中間以 * 隱藏）、排行榜與 CSV 試算表匯出
+ */
+
+const canvas = document.getElementById("game-canvas");
+const ctx = canvas.getContext("2d");
+const gameContainer = document.getElementById("game-container");
+
+// 若有部署 Google Apps Script Web App，可將網址貼於此處，遊戲結束會自動同步寫入 Google 試算表
+const GOOGLE_SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzW1YbnQ1A5Gsr_W5XOaxVtXGpihSJA3tRH4HY6ZgXlJzmLxoWKDoTqDKMQnuDaLaVT/exec";
+
+// DOM 元素
+const scoreEl = document.getElementById("score");
+const correctCountEl = document.getElementById("correct-count");
+const bestScoreEl = document.getElementById("best-score");
+const livesEl = document.getElementById("lives");
+const questionBannerEl = document.getElementById("question-banner");
+const unitBadgeEl = document.getElementById("unit-badge");
+const targetTitleEl = document.getElementById("target-title");
+const targetSubEl = document.getElementById("target-sub");
+const timerBadgeEl = document.getElementById("timer-badge");
+const timerBarFillEl = document.getElementById("timer-bar-fill");
+
+const overlayEl = document.getElementById("overlay");
+const modalTitleEl = document.getElementById("modal-title");
+const modalDescEl = document.getElementById("modal-desc");
+const unitSelectorEl = document.getElementById("unit-selector");
+const nameInputBoxEl = document.getElementById("name-input-box");
+const playerNameInput = document.getElementById("player-name");
+const nameErrorEl = document.getElementById("name-error");
+const finalScoreBoxEl = document.getElementById("final-score-box");
+const finalScoreEl = document.getElementById("final-score");
+const finalCorrectEl = document.getElementById("final-correct");
+const finalBestEl = document.getElementById("final-best");
+const startBtn = document.getElementById("start-btn");
+const openRankBtn = document.getElementById("open-rank-btn");
+
+const rankOverlayEl = document.getElementById("rank-overlay");
+const rankTbodyEl = document.getElementById("rank-tbody");
+const exportCsvBtn = document.getElementById("export-csv-btn");
+const exportLogBtn = document.getElementById("export-log-btn");
+const closeRankBtn = document.getElementById("close-rank-btn");
+
+const bgmBtn = document.getElementById("bgm-btn");
+const soundBtn = document.getElementById("sound-btn");
+const rankBtn = document.getElementById("rank-btn");
+const natureBadgeEl = document.getElementById("nature-badge");
+
+// 符合現實自然科學的「地形環境 × 天氣」搭配清單（避免不合理組合）
+const NATURE_SCENES = [
+  { theme: 0, terrain: "mountain", weather: "cloudy", label: "🏔️ 高山 × 多雲：水氣遇冷形成雲海，環繞山峰" },
+  { theme: 2, terrain: "mountain", weather: "snow", label: "❄️ 高山 × 下雪：高海拔氣溫低，水氣凝結成雪花" },
+  { theme: 5, terrain: "mountain", weather: "frost", label: "🧊 高山 × 降霜結冰：清晨低溫讓地面與樹梢結霜" },
+  { theme: 0, terrain: "forest", weather: "clear", label: "🌲 森林 × 晴天：陽光穿透林間，樹木進行光合作用" },
+  { theme: 1, terrain: "forest", weather: "fog", label: "🌫️ 山林 × 起霧：林間濕度高，水氣凝結成山嵐薄霧" },
+  { theme: 4, terrain: "forest", weather: "rain", label: "🌧️ 森林 × 細雨：雨水滋潤土壤，森林像海綿般涵養水源" },
+  { theme: 0, terrain: "plain", weather: "clear", label: "🌾 平地草原 × 晴天：視野遼闊，微風吹拂青草" },
+  { theme: 1, terrain: "basin", weather: "fog", label: "🏞️ 盆地 × 清晨濃霧：四周高中間低，水氣易聚集成霧" },
+  { theme: 0, terrain: "river", weather: "clear", label: "🏞️ 溪流河流 × 晴天：河水從上游流向大海，孕育生命" },
+  { theme: 4, terrain: "river", weather: "heavy_rain", label: "⛈️ 溪流 × 暴雨：山區降下大雨，溪水會快速暴漲" },
+  { theme: 5, terrain: "lake", weather: "fog", label: "🌊 湖泊 × 起霧：湖面水氣蒸發遇冷，形成如畫的湖霧" },
+  { theme: 0, terrain: "ocean", weather: "clear", label: "🌊 海洋 × 晴天：陽光照耀海面，海洋調節地球氣候" },
+  { theme: 4, terrain: "ocean", weather: "heavy_rain", label: "⛈️ 海洋 × 雷雨：海面水氣旺盛，容易形成對流雲與暴雨" },
+  { theme: 3, terrain: "desert", weather: "clear", label: "🏜️ 沙漠 × 晴天：日照強烈、降雨極少，晝夜溫差大" },
+  { theme: 3, terrain: "desert", weather: "cloudy", label: "🏜️ 沙漠 × 多雲起風：乾燥多風，偶爾會揚起沙塵" },
+];
+
+let currentSceneIndex = 0;
+let weatherParticles = [];
+
+// 水果種類定義（含中英文名稱、果肉與果皮色，供切面特效使用）
+const FRUIT_TYPES = [
+  { name: "watermelon", zh: "西瓜", en: "Watermelon", emoji: "🍉", color: "#ff4d6d", fleshColor: "#ffccd5", radius: 42, score: 10 },
+  { name: "orange", zh: "柳橙", en: "Orange", emoji: "🍊", color: "#ff9f1c", fleshColor: "#ffe5b4", radius: 36, score: 10 },
+  { name: "apple", zh: "蘋果", en: "Apple", emoji: "🍎", color: "#e63946", fleshColor: "#fff8dc", radius: 36, score: 10 },
+  { name: "banana", zh: "香蕉", en: "Banana", emoji: "🍌", color: "#eab308", fleshColor: "#fef9c3", radius: 37, score: 10 },
+  { name: "pineapple", zh: "鳳梨", en: "Pineapple", emoji: "🍍", color: "#f59e0b", fleshColor: "#fef08a", radius: 40, score: 15 },
+  { name: "strawberry", zh: "草莓", en: "Strawberry", emoji: "🍓", color: "#ff2a55", fleshColor: "#ffd6e0", radius: 32, score: 15 },
+  { name: "kiwi", zh: "奇異果", en: "Kiwi", emoji: "🥝", color: "#65a30d", fleshColor: "#d9f99d", radius: 34, score: 12 },
+];
+
+// 不雅字詞過濾清單（可依需求擴充）
+const PROFANITY_LIST = [
+  "幹", "靠北", "靠腰", "雞掰", "機掰", "操", "肏", "白痴", "白癡", "智障",
+  "腦殘", "低能", "神經病", "去死", "垃圾", "廢物", "王八蛋", "混蛋", "他媽",
+  "你媽", "媽的", "fuck", "shit", "bitch", "asshole", "bastard", "dick", "porn",
+];
+
+// 遊戲狀態
+let width = 0;
+let height = 0;
+let isPlaying = false;
+let currentPlayerName = localStorage.getItem("fruit_slice_player") || "";
+let selectedUnit = localStorage.getItem("fruit_slice_unit") || "all";
+let score = 0;
+let correctCount = 0;
+let streakCount = 0;
+let bestScore = Number(localStorage.getItem("fruit_slice_best") || 0);
+let lives = 3;
+let soundEnabled = true;
+let bgmEnabled = true;
+
+// 背景輪替狀態（每 20 秒換一次合理的大自然場景）
+let bgTimer = 0;
+
+// 數學題目與畫面去重狀態
+let currentQuestion = null;
+let questionTimer = 0;
+let questionDuration = 60;
+let transitionTimer = 0; // 答對 0.55s 防誤切換題過場，超時 1.8s 顯示解答過場
+let feedbackMode = "none"; // "none" | "ok" | "wrong" | "timeout"
+let feedbackMessage = "";
+let activeValues = new Set(); // 目前仍在畫面上的答案數值（保證不重複出現）
+let answerSpawnCooldown = 0; // 記錄正解多久未出現，確保一定會出現
+let lastSpawnedAnswerOnce = false;
+
+// 實體陣列
+let fruits = [];
+let slicedHalves = [];
+let slashMarks = [];
+let juiceStains = [];
+let particles = [];
+let floatingTexts = [];
+let bladeTrail = [];
+
+// 參考 zigurous/unity-fruit-ninja-tutorial 的 Blade 狀態與速度門檻
+const blade = {
+  slicing: false,
+  minSliceVelocity: 140, // 每秒至少移動 140px 才算有效揮刀切割
+  velocity: 0,
+  dirX: 0,
+  dirY: 0,
+  lastTime: 0,
+};
+
+// 互動與計時
+let isPointerDown = false;
+let lastPointer = null;
+let lastWhooshTime = 0;
+let spawnTimer = 0;
+let nextWaveDelay = 1.1;
+let comboCount = 0;
+let comboTimer = 0;
+let shakeTime = 0;
+let lastFrameTime = 0;
+
+// Web Audio API 音效與背景音樂
+let audioCtx = null;
+let bgmInterval = null;
+let bgmStep = 0;
+
+function initAudio() {
+  if (!audioCtx) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextClass) {
+      audioCtx = new AudioContextClass();
+    }
+  }
+  if (audioCtx && audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+}
+
+function playSliceSound(isBonus = false) {
+  if (!soundEnabled || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = isBonus ? "sine" : "triangle";
+  osc.frequency.setValueAtTime(isBonus ? 780 : 540, now);
+  osc.frequency.exponentialRampToValueAtTime(isBonus ? 1180 : 180, now + 0.12);
+  gain.gain.setValueAtTime(0.2, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + 0.13);
+}
+
+// 刀劃很快的揮刀風聲
+function playWhooshSound() {
+  if (!soundEnabled || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  if (now - lastWhooshTime < 0.16) return;
+  lastWhooshTime = now;
+
+  const bufferSize = audioCtx.sampleRate * 0.1;
+  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+  }
+
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = buffer;
+
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.setValueAtTime(900, now);
+  filter.frequency.exponentialRampToValueAtTime(2200, now + 0.08);
+  filter.Q.value = 1.8;
+
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(0.14, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+
+  noise.connect(filter);
+  filter.connect(gain);
+  gain.connect(audioCtx.destination);
+  noise.start(now);
+}
+
+function playBombSound() {
+  if (!soundEnabled || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = "sawtooth";
+  osc.frequency.setValueAtTime(140, now);
+  osc.frequency.exponentialRampToValueAtTime(35, now + 0.35);
+  gain.gain.setValueAtTime(0.25, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + 0.36);
+}
+
+// 輕快背景音樂循環
+const BGM_NOTES = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.0, 783.99];
+
+function startBGM() {
+  if (bgmInterval) return;
+  bgmInterval = setInterval(() => {
+    if (!bgmEnabled || !isPlaying || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(BGM_NOTES[bgmStep % BGM_NOTES.length], now);
+    gain.gain.setValueAtTime(0.035, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.23);
+    bgmStep++;
+  }, 260);
+}
+
+function stopBGM() {
+  if (bgmInterval) {
+    clearInterval(bgmInterval);
+    bgmInterval = null;
+  }
+}
+
+// 畫布尺寸自適應
+function resizeCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  width = window.innerWidth;
+  height = window.innerHeight;
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  canvas.style.width = `${width}px`;
+  canvas.style.height = `${height}px`;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+bestScoreEl.textContent = bestScore;
+if (currentPlayerName) {
+  playerNameInput.value = currentPlayerName;
+}
+
+function initWeatherParticles(weather) {
+  weatherParticles = [];
+  const count =
+    weather === "heavy_rain" ? 75 : weather === "rain" ? 45 : weather === "snow" || weather === "frost" ? 38 : 12;
+  for (let i = 0; i < count; i++) {
+    weatherParticles.push({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      speedY:
+        weather === "heavy_rain"
+          ? randomRange(420, 620)
+          : weather === "rain"
+          ? randomRange(280, 420)
+          : weather === "snow" || weather === "frost"
+          ? randomRange(35, 85)
+          : randomRange(8, 22),
+      speedX:
+        weather === "heavy_rain" || weather === "rain"
+          ? -45
+          : weather === "snow" || weather === "frost"
+          ? randomRange(-20, 20)
+          : randomRange(12, 28),
+      size:
+        weather === "snow" || weather === "frost"
+          ? randomRange(2.5, 5.5)
+          : weather === "cloudy" || weather === "fog"
+          ? randomRange(35, 75)
+          : randomRange(10, 18),
+    });
+  }
+}
+
+function applyNatureScene(index) {
+  const scene = NATURE_SCENES[index];
+  for (let i = 0; i < 6; i++) {
+    gameContainer.classList.remove(`bg-theme-${i}`);
+  }
+  gameContainer.classList.add(`bg-theme-${scene.theme}`);
+  if (natureBadgeEl) {
+    natureBadgeEl.textContent = scene.label;
+  }
+  initWeatherParticles(scene.weather);
+}
+
+applyNatureScene(0);
+
+// 亂數工具
+function randomRange(min, max) {
+  return Math.random() * (max - min) + min;
+}
+
+// 名稱驗證（不可為空、不可含不雅字詞）
+function validatePlayerName(rawName) {
+  const trimmed = rawName.trim();
+  if (!trimmed) {
+    return { valid: false, message: "請輸入玩家名稱才能開始遊戲。" };
+  }
+  const lower = trimmed.toLowerCase();
+  for (const bad of PROFANITY_LIST) {
+    if (lower.includes(bad.toLowerCase())) {
+      return { valid: false, message: "名稱包含不雅字眼，請重新輸入。" };
+    }
+  }
+  return { valid: true, name: trimmed };
+}
+
+// 個資保護：只顯示頭尾，中間一律以 * 顯示
+function maskName(name) {
+  const chars = Array.from(name);
+  if (chars.length <= 1) return "*";
+  if (chars.length === 2) return `${chars[0]}*`;
+  return `${chars[0]}${"*".repeat(chars.length - 2)}${chars[chars.length - 1]}`;
+}
+
+// 排行榜儲存與讀取
+function getLeaderboard() {
+  try {
+    return JSON.parse(localStorage.getItem("fruit_slice_leaderboard") || "[]");
+  } catch {
+    return [];
+  }
+}
+
+function saveToLeaderboard(name, finalScore) {
+  const list = getLeaderboard();
+  const nowStr = new Date().toLocaleString("zh-TW", {
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  list.push({ name, score: finalScore, time: nowStr });
+  list.sort((a, b) => b.score - a.score);
+  const trimmed = list.slice(0, 30);
+  localStorage.setItem("fruit_slice_leaderboard", JSON.stringify(trimmed));
+
+  // 公開排行榜仍維持遮罩顯示；完整姓名與所有操作紀錄改由 logAction() 寫入操作紀錄試算表
+  if (GOOGLE_SHEET_WEBHOOK_URL) {
+    // 已在 endGame() 中透過 logAction("遊戲結束", ...) 送出完整未遮罩紀錄
+  }
+}
+
+// 取得與儲存完整操作紀錄（不遮罩姓名，供老師試算表核對學生與操作歷程）
+function getActionLogs() {
+  try {
+    return JSON.parse(localStorage.getItem("fruit_slice_action_logs") || "[]");
+  } catch {
+    return [];
+  }
+}
+
+function formatFullDateTime() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+function logAction(action, detail = "", scoreDelta = 0) {
+  const sceneText = NATURE_SCENES[currentSceneIndex]
+    ? NATURE_SCENES[currentSceneIndex].label.split("：")[0]
+    : "";
+  const entry = {
+    time: formatFullDateTime(),
+    name: currentPlayerName || playerNameInput.value.trim() || "未輸入名稱",
+    action,
+    detail,
+    scoreDelta,
+    score,
+    lives,
+    scene: sceneText,
+  };
+
+  const logs = getActionLogs();
+  logs.push(entry);
+  // 最多保留最新 2000 筆，避免 localStorage 空間不足
+  const trimmed = logs.length > 2000 ? logs.slice(logs.length - 2000) : logs;
+  localStorage.setItem("fruit_slice_action_logs", JSON.stringify(trimmed));
+
+  // 若有設定 Google Apps Script Webhook URL，則即時寫入 Google 試算表
+  if (GOOGLE_SHEET_WEBHOOK_URL) {
+    fetch(GOOGLE_SHEET_WEBHOOK_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(entry),
+    }).catch(() => {});
+  }
+}
+
+function exportActionLogsCSV() {
+  const logs = getActionLogs();
+  const header = [
+    "操作時間",
+    "玩家名稱(完整)",
+    "操作類型",
+    "目標／細節",
+    "單次得分變化",
+    "目前總分",
+    "剩餘生命",
+    "目前自然場景",
+  ];
+  const rows = logs.map((item) => [
+    item.time,
+    item.name,
+    item.action,
+    item.detail,
+    item.scoreDelta,
+    item.score,
+    item.lives,
+    item.scene,
+  ]);
+  const csvContent =
+    "\uFEFF" +
+    [header, ...rows]
+      .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "切水果操作紀錄_完整姓名.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function renderLeaderboard() {
+  const list = getLeaderboard();
+  rankTbodyEl.innerHTML = "";
+  if (list.length === 0) {
+    rankTbodyEl.innerHTML = '<tr><td colspan="4">目前尚無紀錄，快來挑戰吧！</td></tr>';
+    return;
+  }
+  list.forEach((item, idx) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${idx + 1}</td>
+      <td>${maskName(item.name)}</td>
+      <td><strong>${item.score}</strong></td>
+      <td>${item.time}</td>
+    `;
+    rankTbodyEl.appendChild(tr);
+  });
+}
+
+function exportLeaderboardCSV() {
+  const list = getLeaderboard();
+  const header = ["名次", "玩家名稱(已遮罩)", "分數", "紀錄時間"];
+  const rows = list.map((item, idx) => [
+    idx + 1,
+    maskName(item.name),
+    item.score,
+    item.time,
+  ]);
+  const csvContent =
+    "\uFEFF" +
+    [header, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "切水果排行榜.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// 開始下一題數學題
+function loadNextQuestion() {
+  currentQuestion = window.MathQuizModule.generateQuestion(selectedUnit);
+  questionDuration = currentQuestion.timeLimit;
+  questionTimer = questionDuration;
+  feedbackMode = "none";
+  feedbackMessage = "";
+  activeValues.clear();
+  answerSpawnCooldown = 0;
+  lastSpawnedAnswerOnce = false;
+  spawnTimer = 0.25;
+  updateQuestionBanner();
+}
+
+function disableAllCurrentFruits() {
+  for (const f of fruits) {
+    f.disabled = true;
+  }
+  activeValues.clear();
+}
+
+function updateQuestionBanner() {
+  if (!isPlaying || !currentQuestion) {
+    unitBadgeEl.textContent = "怎樣解題";
+    targetTitleEl.textContent = "🎯 準備開始";
+    targetSubEl.textContent = "算出答案後，滑動切開對應數字的水果！";
+    targetSubEl.classList.remove("hint-warn", "hint-ok");
+    questionBannerEl.classList.remove("feedback-ok", "feedback-wrong");
+    timerBadgeEl.textContent = "--";
+    timerBadgeEl.classList.remove("urgent");
+    timerBarFillEl.style.width = "100%";
+    return;
+  }
+
+  unitBadgeEl.textContent = currentQuestion.unitTitle;
+  targetTitleEl.textContent = currentQuestion.prompt;
+
+  const sec = Math.max(0, Math.ceil(questionTimer));
+  const pct = Math.max(0, Math.min(100, (questionTimer / questionDuration) * 100));
+  timerBadgeEl.textContent = `${sec}s`;
+  timerBadgeEl.classList.toggle("urgent", sec <= 10 && transitionTimer <= 0);
+  timerBarFillEl.style.width = `${pct}%`;
+
+  questionBannerEl.classList.remove("feedback-ok", "feedback-wrong");
+  targetSubEl.classList.remove("hint-warn", "hint-ok");
+
+  if (feedbackMode === "ok") {
+    questionBannerEl.classList.add("feedback-ok");
+    targetSubEl.classList.add("hint-ok");
+    targetSubEl.textContent = feedbackMessage;
+  } else if (feedbackMode === "wrong" || feedbackMode === "timeout") {
+    questionBannerEl.classList.add("feedback-wrong");
+    targetSubEl.classList.add("hint-warn");
+    targetSubEl.textContent = feedbackMessage;
+  } else {
+    targetSubEl.textContent = `切開寫有正確數字的水果（單位：${currentQuestion.unitLabel || "個"}）｜ 掉下去不扣命`;
+  }
+}
+
+/**
+ * 從選項池中挑選「目前畫面上沒有」的答案數值
+ * - 保證畫面中不會同時出現相同答案
+ * - 正解若不在畫面上且超過 3.2 秒未出現，優先保底拋出正解
+ */
+function pickNextOptionValue() {
+  if (!currentQuestion) return null;
+  const available = currentQuestion.options.filter((v) => !activeValues.has(v));
+  if (available.length === 0) return null;
+
+  const answer = currentQuestion.answer;
+  const answerAvailable = !activeValues.has(answer);
+  const mustForceAnswer =
+    answerAvailable && ((!lastSpawnedAnswerOnce && answerSpawnCooldown >= 1.4) || answerSpawnCooldown >= 3.2);
+
+  if (mustForceAnswer) {
+    return answer;
+  }
+  return available[Math.floor(Math.random() * available.length)];
+}
+
+/**
+ * 生成單顆帶數字選項的水果
+ * 從底部 12%～88% 隨機 X 座標拋出，盡量留在畫面內方便學生閱讀數字
+ */
+function spawnMathFruit(forcedValue = null) {
+  if (!currentQuestion) return false;
+  const optionValue = forcedValue !== null ? forcedValue : pickNextOptionValue();
+  if (optionValue === null || activeValues.has(optionValue)) return false;
+
+  const type = FRUIT_TYPES[Math.floor(Math.random() * FRUIT_TYPES.length)];
+  const radius = Math.max(40, type.radius + 6);
+
+  const x = randomRange(width * 0.12, width * 0.88);
+  const y = height + radius + 10;
+
+  const centerBias = (width * 0.5 - x) * randomRange(0.28, 0.58);
+  const vx = centerBias + randomRange(-75, 75);
+
+  // 稍微降低重力與限制最高點在 HUD 下方，讓學生看得清楚數字
+  const gravity = 760;
+  const minPeakY = Math.min(height * 0.28, 175);
+  const maxPeakY = Math.max(minPeakY + 60, height * 0.44);
+  const targetPeakY = randomRange(minPeakY, maxPeakY);
+  const riseDistance = y - targetPeakY;
+  const vy = -Math.sqrt(2 * gravity * riseDistance);
+
+  activeValues.add(optionValue);
+  if (optionValue === currentQuestion.answer) {
+    lastSpawnedAnswerOnce = true;
+    answerSpawnCooldown = 0;
+  }
+
+  fruits.push({
+    x,
+    y,
+    vx,
+    vy,
+    gravity,
+    radius,
+    rotation: randomRange(0, Math.PI * 2),
+    rotSpeed: randomRange(-2.2, 2.2),
+    isBomb: false,
+    type,
+    optionValue,
+    optionLabel: String(optionValue),
+    disabled: false,
+    fadeAlpha: 1,
+    sliced: false,
+  });
+  return true;
+}
+
+function spawnWave() {
+  const maxOnScreen = width < 640 ? 4 : 5;
+  const activeCount = fruits.filter((f) => !f.disabled && !f.sliced).length;
+  if (activeCount >= maxOnScreen) return;
+  const canSpawn = Math.min(maxOnScreen - activeCount, Math.random() < 0.5 ? 1 : 2);
+  for (let i = 0; i < canSpawn; i++) {
+    if (!spawnMathFruit()) break;
+  }
+}
+
+// 切開水果的裂縫、方向性兩半飛散、果汁水滴與水漬特效（參考 zigurous/unity-fruit-ninja-tutorial，無閃光）
+function createSliceEffects(entity, sliceAngle, bladeForce = 1) {
+  const color = entity.isBomb ? "#475569" : entity.type.color;
+  const particleCount = entity.isBomb ? 26 : 22;
+  const sliceDirX = Math.cos(sliceAngle);
+  const sliceDirY = Math.sin(sliceAngle);
+
+  // 1. 方向性果汁水滴（部分沿著揮刀方向呈錐狀噴射）
+  for (let i = 0; i < particleCount; i++) {
+    const isDirectional = i < particleCount * 0.65;
+    const angle = isDirectional
+      ? sliceAngle + randomRange(-0.55, 0.55)
+      : randomRange(0, Math.PI * 2);
+    const speed = isDirectional
+      ? randomRange(220, 480) * Math.min(1.4, bladeForce)
+      : randomRange(90, 260);
+    particles.push({
+      x: entity.x,
+      y: entity.y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 40,
+      radius: randomRange(3.2, 6.8),
+      color,
+      alpha: 1,
+      life: randomRange(0.38, 0.72),
+      maxLife: 0.72,
+      droplet: !entity.isBomb && isDirectional,
+    });
+  }
+
+  if (!entity.isBomb) {
+    // 2. 留在原地的柔和半透明果汁水漬（慢慢淡出）
+    const blobs = [];
+    const blobCount = 5;
+    for (let i = 0; i < blobCount; i++) {
+      blobs.push({
+        ox: randomRange(-entity.radius * 0.7, entity.radius * 0.7) + sliceDirX * randomRange(-8, 18),
+        oy: randomRange(-entity.radius * 0.7, entity.radius * 0.7) + sliceDirY * randomRange(-8, 18),
+        r: randomRange(5, 16),
+      });
+    }
+    juiceStains.push({
+      x: entity.x,
+      y: entity.y,
+      color,
+      blobs,
+      alpha: 0.36,
+      life: 2.8,
+      maxLife: 2.8,
+    });
+
+    // 3. 水果被劃開的瞬間刀痕裂縫線
+    slashMarks.push({
+      x: entity.x,
+      y: entity.y,
+      angle: sliceAngle,
+      length: entity.radius * 2.8,
+      alpha: 1,
+    });
+
+    // 4. 沿真實刀痕角度劈開的兩半（帶方向性前推與垂直分離力）
+    const perpAngle = sliceAngle + Math.PI / 2;
+    const forwardPush = 95 * Math.min(1.4, bladeForce);
+    [-1, 1].forEach((dir) => {
+      slicedHalves.push({
+        x: entity.x + Math.cos(perpAngle) * 4 * dir,
+        y: entity.y + Math.sin(perpAngle) * 4 * dir,
+        vx: entity.vx + sliceDirX * forwardPush + Math.cos(perpAngle) * 145 * dir,
+        vy: entity.vy + sliceDirY * forwardPush * 0.5 + Math.sin(perpAngle) * 90 * dir - 55,
+        gravity: entity.gravity,
+        radius: entity.radius,
+        rotation: entity.rotation,
+        rotSpeed: dir * randomRange(3.2, 6.2),
+        sliceAngle,
+        type: entity.type,
+        side: dir,
+        alpha: 1,
+      });
+    });
+  }
+}
+
+function addFloatingText(x, y, text, color = "#b45309") {
+  floatingTexts.push({
+    x,
+    y,
+    text,
+    color,
+    alpha: 1,
+    vy: -75,
+  });
+}
+
+function segmentCircleIntersect(x1, y1, x2, y2, cx, cy, r) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq === 0) {
+    return Math.hypot(cx - x1, cy - y1) <= r;
+  }
+  let t = ((cx - x1) * dx + (cy - y1) * dy) / lenSq;
+  t = Math.max(0, Math.min(1, t));
+  const closestX = x1 + t * dx;
+  const closestY = y1 + t * dy;
+  return Math.hypot(cx - closestX, cy - closestY) <= r;
+}
+
+function handleSlice(x1, y1, x2, y2, bladeForce = 1) {
+  if (!isPlaying || !currentQuestion || transitionTimer > 0) return;
+  const sliceAngle = Math.atan2(y2 - y1, x2 - x1);
+
+  for (const entity of fruits) {
+    if (entity.sliced || entity.disabled) continue;
+    if (segmentCircleIntersect(x1, y1, x2, y2, entity.x, entity.y, entity.radius * 1.08)) {
+      entity.sliced = true;
+      // 釋放此數值，使其之後可以重新出現（若仍在同一題）
+      activeValues.delete(entity.optionValue);
+      createSliceEffects(entity, sliceAngle, bladeForce);
+
+      const check = window.MathQuizModule.checkAnswer(currentQuestion, entity.optionValue);
+      if (check.correct) {
+        playSliceSound(true);
+        correctCount += 1;
+        streakCount += 1;
+        const timeBonus = Math.round(Math.max(0, questionTimer) * 1.5);
+        const streakBonus = streakCount >= 3 ? Math.min(50, streakCount * 10) : 0;
+        const gained = 100 + timeBonus + streakBonus;
+
+        score += gained;
+        if (score > bestScore) {
+          bestScore = score;
+          localStorage.setItem("fruit_slice_best", String(bestScore));
+        }
+
+        const label = streakCount >= 3
+          ? `✅ +${gained} (${streakCount}連對!)`
+          : `✅ 答對! +${gained}`;
+        addFloatingText(entity.x, entity.y, label, "#15803d");
+
+        feedbackMode = "ok";
+        feedbackMessage = `✅ 答對了！${currentQuestion.hint}`;
+        transitionTimer = 0.6; // 0.6 秒防誤切換題過場
+        disableAllCurrentFruits();
+        updateHUD();
+        updateQuestionBanner();
+        logAction(
+          "答對題目",
+          `[${currentQuestion.unitTitle}] 選 ${entity.optionValue} / ${currentQuestion.prompt}`,
+          gained
+        );
+        // 答對一題立即進入過場，避免同一刀再切到別的舊水果
+        break;
+      } else {
+        // 切錯答案：扣 1 顆愛心＋留在同一題提示
+        playBombSound();
+        lives -= 1;
+        streakCount = 0;
+        shakeTime = 0.3;
+        feedbackMode = "wrong";
+        feedbackMessage = `❌ ${entity.optionValue} 不是正解！提示：${currentQuestion.hint}`;
+        updateHUD();
+        updateQuestionBanner();
+        addFloatingText(entity.x, entity.y, `❌ 扣 1 命！`, "#dc2626");
+        logAction(
+          "切錯答案",
+          `[${currentQuestion.unitTitle}] 誤切 ${entity.optionValue}（正解 ${currentQuestion.answer}）`,
+          0
+        );
+
+        if (lives <= 0) {
+          endGame();
+          break;
+        }
+      }
+    }
+  }
+}
+
+function updateHUD() {
+  scoreEl.textContent = score;
+  if (correctCountEl) correctCountEl.textContent = correctCount;
+  bestScoreEl.textContent = bestScore;
+  livesEl.textContent = "❤️".repeat(Math.max(0, lives)) + "🖤".repeat(Math.max(0, 3 - lives));
+}
+
+function startGame() {
+  const check = validatePlayerName(playerNameInput.value);
+  if (!check.valid) {
+    nameErrorEl.textContent = check.message;
+    nameErrorEl.classList.remove("hidden");
+    return;
+  }
+  nameErrorEl.classList.add("hidden");
+  currentPlayerName = check.name;
+  localStorage.setItem("fruit_slice_player", currentPlayerName);
+  localStorage.setItem("fruit_slice_unit", selectedUnit);
+
+  initAudio();
+  isPlaying = true;
+  score = 0;
+  correctCount = 0;
+  streakCount = 0;
+  lives = 3;
+  fruits = [];
+  slicedHalves = [];
+  slashMarks = [];
+  juiceStains = [];
+  particles = [];
+  floatingTexts = [];
+  bladeTrail = [];
+  comboCount = 0;
+  comboTimer = 0;
+  transitionTimer = 0;
+  activeValues.clear();
+  nextWaveDelay = 0.9;
+  bgTimer = 0;
+
+  loadNextQuestion();
+  updateHUD();
+  const unitName = window.MathQuizModule.UNIT_META[selectedUnit]?.label || "綜合挑戰";
+  logAction("開始遊戲", `單元：${unitName} / 首題：${currentQuestion.prompt}`, 0);
+  overlayEl.classList.add("hidden");
+  startBGM();
+}
+
+function endGame() {
+  isPlaying = false;
+  transitionTimer = 0;
+  disableAllCurrentFruits();
+  stopBGM();
+  saveToLeaderboard(currentPlayerName, score);
+  logAction("遊戲結束", `最終得分：${score} / 答對 ${correctCount} 題`, 0);
+
+  modalTitleEl.textContent = "挑戰結束";
+  modalDescEl.innerHTML = "成績已記錄至排行榜！可切換單元或再挑戰一次。";
+  finalScoreEl.textContent = score;
+  if (finalCorrectEl) finalCorrectEl.textContent = correctCount;
+  finalBestEl.textContent = bestScore;
+  finalScoreBoxEl.classList.remove("hidden");
+  startBtn.textContent = "再玩一次";
+  overlayEl.classList.remove("hidden");
+}
+
+// 指標事件（加入 Blade 速度門檻判斷，避免停留或慢拖誤切）
+canvas.addEventListener("pointerdown", (e) => {
+  initAudio();
+  isPointerDown = true;
+  blade.slicing = true;
+  blade.lastTime = performance.now();
+  const rect = canvas.getBoundingClientRect();
+  const pt = { x: e.clientX - rect.left, y: e.clientY - rect.top, life: 0.18, maxLife: 0.18 };
+  lastPointer = pt;
+  bladeTrail = [pt];
+});
+
+canvas.addEventListener("pointermove", (e) => {
+  if (!isPointerDown) return;
+  const now = performance.now();
+  const dt = Math.max(0.008, (now - blade.lastTime) / 1000);
+  blade.lastTime = now;
+
+  const rect = canvas.getBoundingClientRect();
+  const pt = { x: e.clientX - rect.left, y: e.clientY - rect.top, life: 0.18, maxLife: 0.18 };
+  if (lastPointer) {
+    const dx = pt.x - lastPointer.x;
+    const dy = pt.y - lastPointer.y;
+    const dist = Math.hypot(dx, dy);
+    blade.velocity = dist / dt;
+    blade.dirX = dist > 0 ? dx / dist : 0;
+    blade.dirY = dist > 0 ? dy / dist : 0;
+
+    if (blade.velocity >= blade.minSliceVelocity) {
+      blade.slicing = true;
+      if (blade.velocity > 950) {
+        playWhooshSound();
+      }
+      const bladeForce = Math.max(0.85, Math.min(1.6, blade.velocity / 900));
+      handleSlice(lastPointer.x, lastPointer.y, pt.x, pt.y, bladeForce);
+      bladeTrail.push(pt);
+    } else {
+      blade.slicing = false;
+    }
+  }
+  lastPointer = pt;
+});
+
+window.addEventListener("pointerup", () => {
+  isPointerDown = false;
+  blade.slicing = false;
+  blade.velocity = 0;
+  lastPointer = null;
+});
+
+if (unitSelectorEl) {
+  const syncUnitChips = () => {
+    unitSelectorEl.querySelectorAll(".unit-chip").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.unit === selectedUnit);
+    });
+  };
+  syncUnitChips();
+  unitSelectorEl.addEventListener("click", (e) => {
+    const btn = e.target.closest(".unit-chip");
+    if (!btn) return;
+    selectedUnit = btn.dataset.unit;
+    localStorage.setItem("fruit_slice_unit", selectedUnit);
+    syncUnitChips();
+  });
+}
+
+startBtn.addEventListener("click", startGame);
+openRankBtn.addEventListener("click", () => {
+  renderLeaderboard();
+  logAction("開啟排行榜", "從彈窗開啟", 0);
+  rankOverlayEl.classList.remove("hidden");
+});
+rankBtn.addEventListener("click", () => {
+  renderLeaderboard();
+  logAction("開啟排行榜", "從右上角開啟", 0);
+  rankOverlayEl.classList.remove("hidden");
+});
+closeRankBtn.addEventListener("click", () => {
+  rankOverlayEl.classList.add("hidden");
+});
+exportCsvBtn.addEventListener("click", () => {
+  logAction("匯出排行榜", "下載遮罩版排行榜 CSV", 0);
+  exportLeaderboardCSV();
+});
+if (exportLogBtn) {
+  exportLogBtn.addEventListener("click", () => {
+    logAction("匯出操作紀錄", "下載完整姓名操作紀錄 CSV", 0);
+    exportActionLogsCSV();
+  });
+}
+
+soundBtn.addEventListener("click", () => {
+  soundEnabled = !soundEnabled;
+  soundBtn.textContent = soundEnabled ? "🔊" : "🔇";
+  logAction("切換音效", soundEnabled ? "開啟" : "靜音", 0);
+});
+
+bgmBtn.addEventListener("click", () => {
+  bgmEnabled = !bgmEnabled;
+  bgmBtn.textContent = bgmEnabled ? "🎵" : "🔕";
+  logAction("切換背景音樂", bgmEnabled ? "開啟" : "靜音", 0);
+});
+
+// 主遊戲迴圈
+function update(dt) {
+  // 每 20 秒切換一次合理的大自然地形與天氣
+  bgTimer += dt;
+  if (bgTimer >= 20) {
+    bgTimer = 0;
+    let nextIdx = Math.floor(Math.random() * NATURE_SCENES.length);
+    if (nextIdx === currentSceneIndex) {
+      nextIdx = (currentSceneIndex + 1) % NATURE_SCENES.length;
+    }
+    currentSceneIndex = nextIdx;
+    applyNatureScene(currentSceneIndex);
+  }
+
+  // 更新背景天氣粒子
+  const currentWeather = NATURE_SCENES[currentSceneIndex].weather;
+  for (const wp of weatherParticles) {
+    wp.x += wp.speedX * dt;
+    wp.y += wp.speedY * dt;
+    if (currentWeather === "cloudy" || currentWeather === "fog") {
+      if (wp.x > width + wp.size * 2) wp.x = -wp.size * 2;
+    } else {
+      if (wp.y > height + 20) {
+        wp.y = -20;
+        wp.x = Math.random() * width;
+      }
+      if (wp.x < -20) wp.x = width + 20;
+      if (wp.x > width + 20) wp.x = -20;
+    }
+  }
+
+  if (isPlaying) {
+    if (transitionTimer > 0) {
+      // 換題防誤切過場
+      transitionTimer -= dt;
+      if (transitionTimer <= 0) {
+        loadNextQuestion();
+      }
+    } else if (currentQuestion) {
+      // 單題 60 秒倒數
+      questionTimer -= dt;
+      if (!activeValues.has(currentQuestion.answer)) {
+        answerSpawnCooldown += dt;
+      } else {
+        answerSpawnCooldown = 0;
+      }
+
+      if (questionTimer <= 0) {
+        playBombSound();
+        lives -= 1;
+        streakCount = 0;
+        shakeTime = 0.25;
+        feedbackMode = "timeout";
+        feedbackMessage = `⏰ 時間到！正解是 ${currentQuestion.answer}（${currentQuestion.hint}）`;
+        updateHUD();
+        updateQuestionBanner();
+        disableAllCurrentFruits();
+        logAction(
+          "題目超時",
+          `[${currentQuestion.unitTitle}] 正解 ${currentQuestion.answer} / ${currentQuestion.prompt}`,
+          0
+        );
+        if (lives <= 0) {
+          endGame();
+        } else {
+          transitionTimer = 1.8; // 顯示正解與算式後換下一題
+        }
+      } else {
+        updateQuestionBanner();
+
+        // 持續拋出帶去重檢查的答案水果
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+          spawnWave();
+          nextWaveDelay = randomRange(0.75, 1.15);
+          spawnTimer = nextWaveDelay;
+        }
+      }
+    }
+  }
+
+  if (comboTimer > 0) {
+    comboTimer -= dt;
+    if (comboTimer <= 0) comboCount = 0;
+  }
+
+  if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+
+  for (let i = fruits.length - 1; i >= 0; i--) {
+    const f = fruits[i];
+    f.x += f.vx * dt;
+    f.y += f.vy * dt;
+    f.vy += f.gravity * dt;
+    f.rotation += f.rotSpeed * dt;
+    if (f.disabled) {
+      f.fadeAlpha = Math.max(0, f.fadeAlpha - dt * 3.5);
+    }
+
+    if (f.sliced || f.y > height + f.radius + 90 || f.fadeAlpha <= 0) {
+      // 水果掉出畫面底部（或淡出退場）才釋放其數值，讓之後可再次出現
+      if (!f.disabled && f.optionValue !== undefined) {
+        activeValues.delete(f.optionValue);
+      }
+      fruits.splice(i, 1);
+    }
+  }
+
+  for (let i = slicedHalves.length - 1; i >= 0; i--) {
+    const h = slicedHalves[i];
+    h.x += h.vx * dt;
+    h.y += h.vy * dt;
+    h.vy += h.gravity * dt;
+    h.rotation += h.rotSpeed * dt;
+    h.alpha -= dt * 0.65;
+    if (h.alpha <= 0 || h.y > height + 90) {
+      slicedHalves.splice(i, 1);
+    }
+  }
+
+  for (let i = slashMarks.length - 1; i >= 0; i--) {
+    slashMarks[i].alpha -= dt * 3.2;
+    if (slashMarks[i].alpha <= 0) {
+      slashMarks.splice(i, 1);
+    }
+  }
+
+  for (let i = juiceStains.length - 1; i >= 0; i--) {
+    const s = juiceStains[i];
+    s.life -= dt;
+    s.alpha = Math.max(0, (s.life / s.maxLife) * 0.36);
+    if (s.life <= 0) {
+      juiceStains.splice(i, 1);
+    }
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += 420 * dt;
+    p.life -= dt;
+    p.alpha = Math.max(0, p.life * 1.8);
+    if (p.life <= 0) {
+      particles.splice(i, 1);
+    }
+  }
+
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const t = floatingTexts[i];
+    t.y += t.vy * dt;
+    t.alpha -= dt * 1.15;
+    if (t.alpha <= 0) {
+      floatingTexts.splice(i, 1);
+    }
+  }
+
+  for (let i = bladeTrail.length - 1; i >= 0; i--) {
+    bladeTrail[i].life -= dt;
+    if (bladeTrail[i].life <= 0) {
+      bladeTrail.splice(i, 1);
+    }
+  }
+}
+
+function drawNatureBackground() {
+  const scene = NATURE_SCENES[currentSceneIndex];
+  ctx.save();
+
+  // 輔助函式：繪製自然起伏的山脈或丘陵層
+  const drawWaveLayer = (baseY, amp1, amp2, freq1, freq2, phase, fillStyle) => {
+    ctx.fillStyle = fillStyle;
+    ctx.beginPath();
+    ctx.moveTo(0, height);
+    for (let x = 0; x <= width + 20; x += 20) {
+      const y =
+        baseY +
+        Math.sin(x * freq1 + phase) * amp1 +
+        Math.cos(x * freq2 + phase * 1.3) * amp2;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(width, height);
+    ctx.closePath();
+    ctx.fill();
+  };
+
+  if (scene.terrain === "mountain" || scene.terrain === "basin") {
+    // 遠山、中景山、近景山（空氣透視漸層）
+    drawWaveLayer(height * 0.58, 55, 22, 0.004, 0.011, 0.5, "rgba(100, 116, 139, 0.18)");
+    drawWaveLayer(height * 0.67, 42, 18, 0.005, 0.013, 2.1, "rgba(71, 85, 105, 0.22)");
+    drawWaveLayer(height * 0.78, 28, 12, 0.006, 0.015, 4.0, "rgba(51, 65, 85, 0.24)");
+  } else if (scene.terrain === "desert") {
+    // 多層柔和沙丘
+    drawWaveLayer(height * 0.64, 30, 10, 0.0035, 0.008, 1.0, "rgba(245, 158, 11, 0.18)");
+    drawWaveLayer(height * 0.74, 26, 12, 0.0045, 0.009, 2.8, "rgba(217, 119, 6, 0.22)");
+    drawWaveLayer(height * 0.84, 18, 8, 0.005, 0.01, 4.5, "rgba(180, 83, 9, 0.2)");
+  } else if (scene.terrain === "ocean" || scene.terrain === "lake" || scene.terrain === "river") {
+    // 遠方岸邊山影 + 多層水波
+    drawWaveLayer(height * 0.64, 22, 10, 0.004, 0.01, 1.2, "rgba(100, 116, 139, 0.14)");
+    drawWaveLayer(height * 0.72, 10, 5, 0.008, 0.02, 0.0, "rgba(56, 189, 248, 0.22)");
+    drawWaveLayer(height * 0.8, 12, 6, 0.01, 0.025, 2.0, "rgba(14, 165, 233, 0.24)");
+  } else {
+    // 平地與森林：柔和多層綠意丘陵
+    drawWaveLayer(height * 0.63, 32, 14, 0.004, 0.01, 0.8, "rgba(74, 222, 128, 0.2)");
+    drawWaveLayer(height * 0.73, 24, 10, 0.005, 0.014, 2.5, "rgba(34, 197, 94, 0.24)");
+    drawWaveLayer(height * 0.83, 16, 8, 0.006, 0.018, 4.2, "rgba(22, 163, 74, 0.22)");
+  }
+
+  // 繪製柔和天氣效果（無刺眼閃光）
+  if (scene.weather === "rain" || scene.weather === "heavy_rain") {
+    ctx.strokeStyle = "rgba(71, 85, 105, 0.26)";
+    ctx.lineWidth = 1.4;
+    for (const wp of weatherParticles) {
+      ctx.beginPath();
+      ctx.moveTo(wp.x, wp.y);
+      ctx.lineTo(wp.x - 4, wp.y + wp.size);
+      ctx.stroke();
+    }
+  } else if (scene.weather === "snow" || scene.weather === "frost") {
+    ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
+    for (const wp of weatherParticles) {
+      ctx.beginPath();
+      ctx.arc(wp.x, wp.y, wp.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (scene.weather === "cloudy") {
+    // 蓬鬆多圓組合雲朵
+    ctx.fillStyle = "rgba(255, 255, 255, 0.5)";
+    for (const wp of weatherParticles) {
+      ctx.beginPath();
+      ctx.arc(wp.x, wp.y, wp.size * 0.55, 0, Math.PI * 2);
+      ctx.arc(wp.x + wp.size * 0.45, wp.y - wp.size * 0.12, wp.size * 0.45, 0, Math.PI * 2);
+      ctx.arc(wp.x - wp.size * 0.42, wp.y - wp.size * 0.05, wp.size * 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (scene.weather === "fog") {
+    // 橫跨山腰與水面的柔和薄霧帶
+    const fogGrad = ctx.createLinearGradient(0, height * 0.48, 0, height * 0.85);
+    fogGrad.addColorStop(0, "rgba(255, 255, 255, 0)");
+    fogGrad.addColorStop(0.5, "rgba(255, 255, 255, 0.42)");
+    fogGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+    ctx.fillStyle = fogGrad;
+    ctx.fillRect(0, height * 0.48, width, height * 0.37);
+  }
+  ctx.restore();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, width, height);
+  drawNatureBackground();
+
+  ctx.save();
+  if (shakeTime > 0) {
+    const intensity = shakeTime * 20;
+    ctx.translate(randomRange(-intensity, intensity), randomRange(-intensity, intensity));
+  }
+
+  // 繪製留在背景的柔和果汁水漬
+  for (const s of juiceStains) {
+    ctx.save();
+    ctx.globalAlpha = s.alpha;
+    ctx.fillStyle = s.color;
+    for (const b of s.blobs) {
+      ctx.beginPath();
+      ctx.arc(s.x + b.ox, s.y + b.oy, b.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 繪製沿真實刀痕角度切開的兩半水果＋立體果肉切面
+  for (const h of slicedHalves) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, h.alpha);
+    ctx.translate(h.x, h.y);
+    ctx.rotate(h.sliceAngle);
+
+    // 依刀痕角度裁切上半部或下半部
+    ctx.beginPath();
+    if (h.side < 0) {
+      ctx.rect(-h.radius * 1.4, -h.radius * 1.4, h.radius * 2.8, h.radius * 1.4);
+    } else {
+      ctx.rect(-h.radius * 1.4, 0, h.radius * 2.8, h.radius * 1.4);
+    }
+    ctx.clip();
+
+    // 畫出水果本體（保留旋轉角度）
+    ctx.save();
+    ctx.rotate(h.rotation - h.sliceAngle);
+    ctx.font = `${h.radius * 1.85}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(h.type.emoji, 0, 2);
+    ctx.restore();
+
+    // 沿切口繪製鮮明的果肉切面高光
+    ctx.strokeStyle = h.type.fleshColor || "#ffffff";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(-h.radius * 0.9, 0);
+    ctx.lineTo(h.radius * 0.9, 0);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // 繪製水果被劃開的刀痕裂縫線
+  for (const m of slashMarks) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, m.alpha);
+    ctx.translate(m.x, m.y);
+    ctx.rotate(m.angle);
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-m.length / 2, 0);
+    ctx.lineTo(m.length / 2, 0);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 繪製完整水果與「正向不旋轉」的高對比數字徽章（避免 6 與 9 倒過來誤判）
+  for (const f of fruits) {
+    ctx.save();
+    ctx.globalAlpha = f.disabled ? f.fadeAlpha : 1;
+    ctx.translate(f.x, f.y);
+
+    // 水果本體可輕微旋轉
+    ctx.save();
+    ctx.rotate(f.rotation);
+    ctx.shadowColor = "rgba(15, 23, 42, 0.28)";
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 5;
+    ctx.font = `${f.radius * 1.85}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(f.isBomb ? "💣" : f.type.emoji, 0, 2);
+    ctx.restore();
+
+    // 數字徽章永遠保持正向水平，高對比且不靠顏色暗示對錯
+    if (!f.isBomb && f.optionLabel !== undefined) {
+      const label = f.optionLabel;
+      const fontSize = label.length >= 4 ? 17 : label.length === 3 ? 20 : 23;
+      const pillW = Math.max(38, label.length * (fontSize * 0.68) + 14);
+      const pillH = 34;
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(-pillW / 2, -pillH / 2, pillW, pillH, 999);
+      } else {
+        ctx.arc(0, 0, pillH / 2, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = `900 ${fontSize}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
+      ctx.fillStyle = "#0f172a";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, 0, 1);
+    }
+
+    ctx.restore();
+  }
+
+  // 繪製方向性果汁水滴粒子
+  for (const p of particles) {
+    ctx.save();
+    ctx.globalAlpha = p.alpha;
+    ctx.fillStyle = p.color;
+    if (p.droplet) {
+      const ang = Math.atan2(p.vy, p.vx);
+      ctx.translate(p.x, p.y);
+      ctx.rotate(ang);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, p.radius * 1.9, p.radius * 0.72, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 繪製漸寬漸細的絲帶型刀光（參考 Unity Trail Renderer，柔和明顯且無閃光）
+  if (bladeTrail.length > 1) {
+    const drawRibbon = (maxHalfWidth, fillStyle) => {
+      const leftPts = [];
+      const rightPts = [];
+      for (let i = 0; i < bladeTrail.length; i++) {
+        const curr = bladeTrail[i];
+        const prev = bladeTrail[Math.max(0, i - 1)];
+        const next = bladeTrail[Math.min(bladeTrail.length - 1, i + 1)];
+        const dx = next.x - prev.x;
+        const dy = next.y - prev.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+        const ratio = Math.max(0, curr.life / (curr.maxLife || 0.18));
+        const hw = maxHalfWidth * ratio;
+        leftPts.push({ x: curr.x + nx * hw, y: curr.y + ny * hw });
+        rightPts.push({ x: curr.x - nx * hw, y: curr.y - ny * hw });
+      }
+      ctx.fillStyle = fillStyle;
+      ctx.beginPath();
+      ctx.moveTo(leftPts[0].x, leftPts[0].y);
+      for (let i = 1; i < leftPts.length; i++) {
+        ctx.lineTo(leftPts[i].x, leftPts[i].y);
+      }
+      for (let i = rightPts.length - 1; i >= 0; i--) {
+        ctx.lineTo(rightPts[i].x, rightPts[i].y);
+      }
+      ctx.closePath();
+      ctx.fill();
+    };
+
+    ctx.save();
+    drawRibbon(11, "rgba(15, 23, 42, 0.35)");
+    drawRibbon(7.5, "rgba(14, 165, 233, 0.92)");
+    drawRibbon(3.2, "rgba(240, 249, 255, 0.9)");
+    ctx.restore();
+  }
+
+  // 繪製加分飄字
+  for (const t of floatingTexts) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, t.alpha);
+    ctx.font = '900 22px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+    ctx.textAlign = "center";
+    ctx.fillStyle = t.color;
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 4;
+    ctx.strokeText(t.text, t.x, t.y);
+    ctx.fillText(t.text, t.x, t.y);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+function gameLoop(timestamp) {
+  if (!lastFrameTime) lastFrameTime = timestamp;
+  const dt = Math.min(0.05, (timestamp - lastFrameTime) / 1000);
+  lastFrameTime = timestamp;
+
+  update(dt);
+  draw();
+  requestAnimationFrame(gameLoop);
+}
+
+requestAnimationFrame(gameLoop);
+
+</script>
+</body>
+</html>
